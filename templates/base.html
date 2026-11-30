@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ReconDeck{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <span class="logo"></span>
+    <h1>ReconDeck</h1>
+    <span class="muted" style="margin-left:auto">recon-moduler · nmap · zmap · dig · httpx</span>
+  </header>
+  <div class="wrap">
+    {% block body %}{% endblock %}
+  </div>
+</body>
+</html>

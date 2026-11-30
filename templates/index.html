@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block body %}
+
+<div class="warnbox">
+  <strong>Kun autorisert bruk.</strong> Kjør bare mot nett og verter du eier
+  eller har skriftlig tillatelse til å teste. Aktiv skanning kan forstyrre
+  tjenester og er ulovlig uten samtykke.
+</div>
+
+{% if error %}<div class="errbox">{{ error }}</div>{% endif %}
+{% if bad %}<div class="errbox">Ignorerte ugyldige linjer: {{ bad|join(', ') }}</div>{% endif %}
+
+<div class="grid">
+  <form method="post" action="{{ url_for('scan') }}" class="card">
+    <h2>Ny skanning</h2>
+    <label>Navn</label>
+    <input type="text" name="name" placeholder="f.eks. internnett-q4">
+
+    <label>Scope (én IP / CIDR / hostnavn per linje)</label>
+    <textarea name="scope" placeholder="10.0.0.0/24&#10;192.168.1.10&#10;host.eksempel.no"></textarea>
+
+    <div class="grid" style="gap:12px">
+      <div>
+        <label>Nettverkskort (zmap)</label>
+        <input type="text" name="iface" value="eth0">
+      </div>
+      <div>
+        <label>DNS-resolver (dig/httpx, valgfritt)</label>
+        <input type="text" name="resolver" placeholder="1.1.1.1">
+      </div>
+    </div>
+    <label>Domener for DNS Recon (komma-separert, valgfritt)</label>
+    <input type="text" name="domains" placeholder="eksempel.no, intern.eksempel.no">
+
+    <div class="chk">
+      <input type="checkbox" name="authorized" id="auth" value="1">
+      <label for="auth" style="margin:0">Jeg har tillatelse til å skanne dette scopet.</label>
+    </div>
+    <button class="btn" type="submit">Start skanning</button>
+  </form>
+
+  <div class="card">
+    <h2>Moduler</h2>
+    {% for cat in categories %}
+      <div class="cat">{{ cat }}</div>
+      {% for key, m in modules.items() if m.category == cat %}
+      <label class="modrow">
+        <input type="checkbox" name="modules" value="{{ key }}" form=""
+               onchange="syncMod(this)">
+        <span>
+          <span class="name">{{ m.name }}</span>
+          <span class="bin">{{ m.binary }}</span><br>
+          <span class="desc">{{ m.description }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    {% endfor %}
+    <p class="muted" style="font-size:12px">Kryss av modulene før du starter.
+      De sendes med skjemaet til venstre.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Tidligere jobber</h2>
+  {% if jobs %}
+  <table>
+    <tr><th>#</th><th>Navn</th><th>Status</th><th>Moduler</th><th></th></tr>
+    {% for j in jobs %}
+    <tr>
+      <td class="mono">{{ j.id }}</td>
+      <td>{{ j.name }}</td>
+      <td><span class="pill s-{{ j.status }}">{{ j.status }}</span></td>
+      <td class="muted mono">{{ j.modules|replace('"','')|replace('[','')|replace(']','') }}</td>
+      <td><a href="{{ url_for('job_view', job_id=j.id) }}">åpne →</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Ingen jobber ennå.</p>{% endif %}
+</div>
+
+<script>
+// flytt modul-checkboxene inn i skjemaet ved submit
+function syncMod(cb){
+  const form=document.querySelector('form[action]');
+  let hidden=form.querySelector('input[data-mod="'+cb.value+'"]');
+  if(cb.checked){
+    if(!hidden){
+      hidden=document.createElement('input');
+      hidden.type='hidden';hidden.name='modules';hidden.value=cb.value;
+      hidden.setAttribute('data-mod',cb.value);form.appendChild(hidden);
+    }
+  }else if(hidden){hidden.remove();}
+}
+</script>
+{% endblock %}

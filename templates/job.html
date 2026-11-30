@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Jobb #{{ job.id }} · ReconDeck{% endblock %}
+{% block body %}
+
+<p><a href="{{ url_for('index') }}">← alle jobber</a></p>
+
+<div class="card">
+  <h2>{{ job.name }} <span class="pill s-{{ job.status }}" id="status">{{ job.status }}</span></h2>
+  <div class="bar"><i id="bar"></i></div>
+  <p class="muted" id="prog">—</p>
+  <p><a href="{{ url_for('export', job_id=job.id) }}">Eksporter funn (JSON)</a></p>
+</div>
+
+<div class="card">
+  <h2>Funn ({{ finds|length }})</h2>
+  {% if finds %}
+  <table>
+    <tr><th>Type</th><th>IP</th><th>Host</th><th>Port</th><th>Tjeneste / detalj</th></tr>
+    {% for f in finds %}
+    <tr>
+      <td><span class="pill s-queued">{{ f.kind }}</span></td>
+      <td class="mono">{{ f.ip }}</td>
+      <td class="mono">{{ f.hostname }}</td>
+      <td class="mono">{{ f.port or '' }}{% if f.proto %}/{{ f.proto }}{% endif %}</td>
+      <td>{{ f.service }}{{ f.detail }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Ingen funn registrert ennå.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Kommandoer ({{ cmds|length }})</h2>
+  {% for c in cmds %}
+  <div style="margin-bottom:12px">
+    <span class="pill s-{{ c.status }}">{{ c.status }}</span>
+    <strong>{{ c.label }}</strong>
+    <span class="muted">· {{ c.module }}</span>
+    {% if c.summary and c.summary.count %}
+      <span class="muted">· {{ c.summary.count }} resultat(er)</span>{% endif %}
+    <div class="cmd">{{ c.argv|join(' ') }}</div>
+    {% if c.stdout_tail or c.stderr_tail %}
+    <details>
+      <summary>output</summary>
+      {% if c.stderr_tail %}<pre>{{ c.stderr_tail }}</pre>{% endif %}
+      {% if c.stdout_tail %}<pre>{{ c.stdout_tail[:4000] }}</pre>{% endif %}
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+const JOB={{ job.id }};
+async function poll(){
+  try{
+    const r=await fetch('/api/job/'+JOB);const d=await r.json();
+    document.getElementById('status').textContent=d.status;
+    document.getElementById('status').className='pill s-'+d.status;
+    const pct=d.total?Math.round(100*d.done/d.total):0;
+    document.getElementById('bar').style.width=pct+'%';
+    document.getElementById('prog').textContent=
+      d.done+' / '+d.total+' kommandoer · '+d.findings+' funn';
+    if(d.status==='running'||d.status==='queued'){setTimeout(poll,3000);}
+    else{setTimeout(()=>location.reload(),1500);}
+  }catch(e){setTimeout(poll,5000);}
+}
+poll();
+</script>
+{% endblock %}
